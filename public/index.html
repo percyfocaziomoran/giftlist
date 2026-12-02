@@ -245,6 +245,11 @@
   .size { font-size: 13px; background: var(--gold-soft); color: #6b4f17; border-radius: 999px; padding: 2px 10px; }
   .size b { font-weight: 600; }
   #giftSizes { font-size: 12px; }
+  label.check { flex-direction: row; align-items: flex-start; gap: 10px; background: var(--bg); border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+  label.check input { width: auto; margin-top: 3px; accent-color: var(--accent); }
+  label.check b { display: block; color: var(--ink); }
+  label.check .hint { display: block; }
+  .lock { color: var(--muted); }
 
   #toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); opacity: 0;
@@ -335,6 +340,9 @@
     <label>Other notes <span class="hint">Things they already have, wish-list hints…</span>
       <textarea name="pNotes" rows="2" maxlength="2000"></textarea>
     </label>
+    <label class="check" id="hideRow"><input type="checkbox" name="pHidden">
+      <span><b>Hide from partner login</b><span class="hint">This person and all their gifts won't appear when signed in with the partner password. Tick this for your partner.</span></span>
+    </label>
     <div class="dlg-actions">
       <button type="button" class="btn danger" id="personDelete">Delete</button>
       <button type="button" class="btn ghost" data-close>Cancel</button>
@@ -422,6 +430,7 @@
     tab: "ideas",
     personId: "all",
     occ: "all",              // occasion filter
+    role: "owner",           // "owner" or "partner" (set by the server)
     q: "",
   };
 
@@ -624,6 +633,7 @@
 
   function normalise(d) {
     d = d && typeof d === "object" ? d : {};
+    if (d.role) S.role = d.role;
     return {
       people: Array.isArray(d.people) ? d.people : [],
       gifts: Array.isArray(d.gifts) ? d.gifts : [],
@@ -684,8 +694,12 @@
     $("#app").hidden = false;
     $("#modeInfo").textContent = S.mode === "local"
       ? "Preview mode: data is stored in this browser only."
-      : "Synced with your Netlify site. Netlify also keeps an automatic daily backup.";
+      : S.role === "partner"
+        ? "Signed in with the partner password. Synced with your Netlify site."
+        : "Signed in as owner. Synced with your Netlify site, and Netlify keeps an automatic daily backup.";
     $("#logoutBtn").hidden = S.mode === "local";
+    $("#importBtn").hidden = S.role === "partner";
+    $("#hideRow").hidden = S.role !== "owner";
     render();
   }
 
@@ -720,7 +734,7 @@
     for (const p of sortedPeople()) {
       const nb = nextBirthday(p.birthday);
       const soon = nb && daysTo(nb) <= 30 ? `🎂 ${inDays(daysTo(nb))}` : "";
-      html += item(p.id, `<span class="avatar" style="background:${colorOf(p)}">${initial(p)}</span>`, esc(p.name), soon || esc(p.relation), counts[p.id]);
+      html += item(p.id, `<span class="avatar" style="background:${colorOf(p)}">${initial(p)}</span>`, esc(p.name) + (p.hiddenFromPartner && S.role === "owner" ? ` <span title="Hidden from partner">🔒</span>` : ""), soon || esc(p.relation), counts[p.id]);
     }
     html += `<li><button class="add-person mobile person-item" data-act="add-person">+ Add</button></li>`;
     $("#peopleList").innerHTML = html;
@@ -863,7 +877,7 @@
         <span class="avatar lg" style="background:${colorOf(p)}">${initial(p)}</span>
         <div class="info">
           <h2>${esc(p.name)}</h2>
-          <div class="meta">${p.relation ? `<span>${esc(p.relation)}</span>` : ""}${bday}</div>
+          <div class="meta">${p.relation ? `<span>${esc(p.relation)}</span>` : ""}${bday}${p.hiddenFromPartner && S.role === "owner" ? `<span class="lock">🔒 Hidden from partner</span>` : ""}</div>
           ${sizes ? `<div class="sizes">${sizes}</div>` : ""}
           ${boxes ? `<div class="profile">${boxes}</div>` : ""}
         </div>
@@ -944,6 +958,7 @@
     f.pPants.value = p.pants || "";
     f.pLikes.value = p.likes || "";
     f.pDislikes.value = p.dislikes || "";
+    f.pHidden.checked = !!p.hiddenFromPartner;
     $("#personDlg h2").textContent = id ? "Edit person" : "Add person";
     $("#personDelete").hidden = !id;
     $("#personDlg").showModal();
@@ -954,6 +969,7 @@
     const f = personForm.elements;
     const fields = { name: f.pName.value.trim(), relation: f.pRelation.value.trim(), birthday: f.pBirthday.value, notes: f.pNotes.value.trim(),
       shirt: f.pShirt.value.trim(), pants: f.pPants.value.trim(), likes: f.pLikes.value.trim(), dislikes: f.pDislikes.value.trim() };
+    if (S.role === "owner") fields.hiddenFromPartner = f.pHidden.checked;
     if (!fields.name) return;
     const id = personForm.dataset.id;
     if (id) Object.assign(person(id), fields);
