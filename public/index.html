@@ -204,7 +204,7 @@
   dialog form { padding: 24px 24px 20px; display: flex; flex-direction: column; gap: 14px; }
   dialog h2 { font-size: 24px; }
   label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; color: var(--muted); }
-  label input, label select, label textarea { font-weight: 400; color: var(--ink); font-size: 15px; }
+  label input, label select, label textarea { font-weight: 400; color: var(--ink); font-size: 15px; width: 100%; min-width: 0; }
   label .hint { font-weight: 400; }
   textarea { resize: vertical; min-height: 70px; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -212,6 +212,39 @@
   .settings-list { display: flex; flex-direction: column; gap: 10px; }
   .settings-list .btn { text-align: left; padding: 10px 14px; border-radius: 12px; }
   .settings-list p { margin: 0; color: var(--muted); font-size: 14px; }
+
+  dialog { max-height: calc(100vh - 32px); overflow: auto; }
+
+  /* Occasion filter */
+  .occ-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: -4px 0 22px; }
+  .occ-bar .lbl { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-right: 4px; }
+  .occ {
+    border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 4px 12px;
+    font-size: 13px; cursor: pointer; color: var(--ink);
+  }
+  .occ:hover { background: var(--paper); }
+  .occ.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .occ small { color: var(--muted); margin-left: 4px; }
+  .occ.active small { color: #d9cfc4; }
+  .occ .when { color: var(--accent); }
+  .occ.active .when { color: #f3b9b3; }
+  .occ-head { font-size: 16px; margin: 22px 0 10px; display: flex; gap: 10px; align-items: baseline; }
+  .occ-head:first-child { margin-top: 0; }
+  .occ-head small { font-family: var(--sans); font-weight: 400; color: var(--muted); font-size: 13px; }
+
+  /* Person profile */
+  .profile { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 12px; }
+  .profile .box { border-radius: 10px; padding: 9px 12px; font-size: 14px; white-space: pre-wrap; background: var(--bg); }
+  .profile .box b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+  .profile .likes { background: var(--green-soft); }
+  .profile .likes b { color: var(--green); }
+  .profile .dislikes { background: var(--accent-soft); }
+  .profile .dislikes b { color: var(--accent); }
+  .profile .other b { color: var(--muted); }
+  .sizes { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .size { font-size: 13px; background: var(--gold-soft); color: #6b4f17; border-radius: 999px; padding: 2px 10px; }
+  .size b { font-weight: 600; }
+  #giftSizes { font-size: 12px; }
 
   #toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); opacity: 0;
@@ -293,8 +326,14 @@
       <label>Relationship <input type="text" name="pRelation" maxlength="60" placeholder="e.g. Sister, Best friend"></label>
       <label>Birthday <input type="date" name="pBirthday"></label>
     </div>
-    <label>Notes <span class="hint">Sizes, likes, dislikes, things they already have</span>
-      <textarea name="pNotes" rows="3" maxlength="2000" placeholder="Size M jumper, loves gardening, allergic to wool…"></textarea>
+    <div class="two">
+      <label>Shirt / top size <input type="text" name="pShirt" maxlength="40" placeholder="e.g. M, 16, 40 chest"></label>
+      <label>Pants size <input type="text" name="pPants" maxlength="40" placeholder="e.g. 32W 30L, 14"></label>
+    </div>
+    <label>Likes <textarea name="pLikes" rows="2" maxlength="2000" placeholder="Gardening, crime novels, dark chocolate…"></textarea></label>
+    <label>Dislikes <textarea name="pDislikes" rows="2" maxlength="2000" placeholder="Candles (has loads), wool, anything pink…"></textarea></label>
+    <label>Other notes <span class="hint">Things they already have, wish-list hints…</span>
+      <textarea name="pNotes" rows="2" maxlength="2000"></textarea>
     </label>
     <div class="dlg-actions">
       <button type="button" class="btn danger" id="personDelete">Delete</button>
@@ -308,12 +347,13 @@
 <dialog id="giftDlg">
   <form id="giftForm">
     <h2>Add gift idea</h2>
-    <label>For <select name="gPerson" required></select></label>
+    <label>For <select name="gPerson" required></select><span class="hint" id="giftSizes"></span></label>
     <label>Gift <input type="text" name="gTitle" required maxlength="160" placeholder="e.g. Le Creuset casserole dish"></label>
     <label>Link <input type="text" name="gUrl" inputmode="url" maxlength="1000" placeholder="https://…"></label>
     <div class="two">
       <label>Price <input type="number" name="gPrice" min="0" step="0.01" placeholder="0.00"></label>
-      <label>Occasion <input type="text" name="gOccasion" list="occasions" maxlength="60" placeholder="Christmas"></label>
+      <label>Occasion <select name="gOccasion" data-occ></select>
+        <input type="text" name="gOccasionOther" maxlength="60" placeholder="Name the occasion" hidden></label>
     </div>
     <label id="givenDateLabel">Given on <input type="date" name="gGivenDate"></label>
     <label>Notes <textarea name="gNotes" rows="2" maxlength="2000" placeholder="Colour, size, where to buy…"></textarea></label>
@@ -331,7 +371,8 @@
     <h2>Mark as given</h2>
     <p class="sub" id="giveWhat" style="margin-top:-8px"></p>
     <div class="two">
-      <label>Occasion <input type="text" name="vOccasion" list="occasions" maxlength="60" required></label>
+      <label>Occasion <select name="vOccasion" data-occ></select>
+        <input type="text" name="vOccasionOther" maxlength="60" placeholder="Name the occasion" hidden></label>
       <label>Date <input type="date" name="vDate" required></label>
     </div>
     <label>How did it go? <span class="hint">Optional</span>
@@ -359,12 +400,6 @@
   </form>
 </dialog>
 
-<datalist id="occasions">
-  <option value="Christmas"><option value="Birthday"><option value="Anniversary">
-  <option value="Mother's Day"><option value="Father's Day"><option value="Valentine's Day">
-  <option value="Wedding"><option value="Graduation"><option value="Just because">
-</datalist>
-
 <div id="toast" role="status"></div>
 
 <script>
@@ -386,6 +421,7 @@
     pw: "",
     tab: "ideas",
     personId: "all",
+    occ: "all",              // occasion filter
     q: "",
   };
 
@@ -431,12 +467,88 @@
   const initial = (p) => esc(((p && p.name) || "?").trim().charAt(0).toUpperCase());
   const sortedPeople = () => [...S.data.people].sort((a, b) => a.name.localeCompare(b.name, LOCALE, { sensitivity: "base" }));
   const matches = (g) => {
+    if (S.occ !== "all" && occKey(g) !== S.occ) return false;
     if (!S.q) return true;
     const p = person(g.personId);
     return [g.title, g.notes, g.occasion, g.givenNote, p && p.name, p && p.relation].join(" ").toLowerCase().includes(S.q);
   };
   const ideas = () => S.data.gifts.filter((g) => g.status !== "given");
   const given = () => S.data.gifts.filter((g) => g.status === "given");
+
+  // ---------- Occasions ----------
+  // Dates for Irish holidays; Birthday comes from each person.
+  const nextAfter = (fn) => { const t = midnight(); let d = fn(t.getFullYear()); if (d < t) d = fn(t.getFullYear() + 1); return d; };
+  const easter = (y) => {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+      g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4,
+      l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+      month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+    return new Date(y, month - 1, day);
+  };
+  const nthSunday = (y, month, n) => { const d = new Date(y, month, 1); d.setDate(1 + ((7 - d.getDay()) % 7) + 7 * (n - 1)); return d; };
+  const OCCASIONS = [
+    { name: "Christmas", next: () => nextAfter((y) => new Date(y, 11, 25)) },
+    { name: "Birthday", birthday: true },
+    { name: "Valentine's Day", next: () => nextAfter((y) => new Date(y, 1, 14)) },
+    { name: "Mother's Day", next: () => nextAfter((y) => { const e = easter(y); e.setDate(e.getDate() - 21); return e; }) },
+    { name: "Father's Day", next: () => nextAfter((y) => nthSunday(y, 5, 3)) },
+    { name: "Easter", next: () => nextAfter(easter) },
+    { name: "Anniversary" },
+    { name: "Wedding" },
+    { name: "Graduation" },
+    { name: "Just because" },
+  ];
+  const NO_OCC = "No occasion";
+  const occKey = (g) => (g.occasion || "").trim() || NO_OCC;
+  // The next date for an occasion (for Birthday: the soonest birthday, or a given person's).
+  function occDate(name, personId) {
+    const o = OCCASIONS.find((x) => x.name === name);
+    if (!o) return null;
+    if (o.next) return o.next();
+    if (o.birthday) {
+      const ps = personId ? [person(personId)].filter(Boolean) : S.data.people;
+      const ds = ps.map((p) => nextBirthday(p.birthday)).filter(Boolean).sort((a, b) => a - b);
+      return ds[0] || null;
+    }
+    return null;
+  }
+  // All occasion names: presets first, then any custom ones already used.
+  function occasionNames() {
+    const names = OCCASIONS.map((o) => o.name);
+    for (const g of S.data.gifts) if (g.occasion && !names.includes(g.occasion)) names.push(g.occasion);
+    return names;
+  }
+  // Ordered for display: soonest dated first, then undated, "No occasion" last.
+  function sortOccasions(list, personId) {
+    return [...list].sort((a, b) => {
+      if (a === NO_OCC) return 1;
+      if (b === NO_OCC) return -1;
+      const da = occDate(a, personId), db = occDate(b, personId);
+      if (da && db) return da - db;
+      if (da) return -1;
+      if (db) return 1;
+      return a.localeCompare(b);
+    });
+  }
+  function fillOccasionSelect(sel, value) {
+    const names = occasionNames();
+    if (value && !names.includes(value)) names.push(value);
+    sel.innerHTML = `<option value="">— No occasion —</option>` +
+      names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("") +
+      `<option value="__other">Other…</option>`;
+    sel.value = value || "";
+    sel.nextElementSibling.hidden = true;
+    sel.nextElementSibling.value = "";
+  }
+  const readOccasion = (sel) => (sel.value === "__other" ? sel.nextElementSibling.value.trim() : sel.value);
+  document.querySelectorAll("select[data-occ]").forEach((sel) =>
+    sel.addEventListener("change", () => {
+      const other = sel.nextElementSibling;
+      other.hidden = sel.value !== "__other";
+      other.required = !other.hidden;
+      if (!other.hidden) other.focus();
+    })
+  );
 
   let toastTimer;
   function toast(msg) {
@@ -635,6 +747,25 @@
       </article>`;
   }
 
+  // Occasion filter chips for the current tab and person.
+  function occBar() {
+    const pool = (S.tab === "ideas" ? ideas() : given()).filter((g) => S.personId === "all" || g.personId === S.personId);
+    const counts = {};
+    pool.forEach((g) => { counts[occKey(g)] = (counts[occKey(g)] || 0) + 1; });
+    const names = Object.keys(counts);
+    if (S.occ !== "all" && !names.includes(S.occ)) names.push(S.occ);
+    if (!names.length || (names.length === 1 && names[0] === NO_OCC && S.occ === "all")) return "";
+    const pid = S.personId !== "all" ? S.personId : null;
+    const chip = (val, label, count, when = "") =>
+      `<button class="occ ${S.occ === val ? "active" : ""}" data-act="occ" data-occ="${esc(val)}">${label}${when}${count != null ? `<small>${count}</small>` : ""}</button>`;
+    return `<div class="occ-bar"><span class="lbl">Occasion</span>${chip("all", "All", pool.length)}${sortOccasions(names, pid)
+      .map((n) => {
+        const d = S.tab === "ideas" ? occDate(n, pid) : null;
+        const n2 = d ? daysTo(d) : null;
+        return chip(n, esc(n), counts[n] || 0, n2 != null && n2 <= 60 ? ` <span class="when">· ${inDays(n2)}</span>` : "");
+      }).join("")}</div>`;
+  }
+
   function upcomingChips() {
     const items = [];
     for (const p of S.data.people) {
@@ -671,12 +802,13 @@
         </div>
         <button class="btn primary" data-act="add-gift">+ Add idea</button>
       </div>
-      ${S.q ? "" : upcomingChips()}`;
+      ${S.q || S.occ !== "all" ? "" : upcomingChips()}
+      ${occBar()}`;
 
     let shown = 0;
     for (const p of sortedPeople()) {
       const list = all.filter((g) => g.personId === p.id);
-      if (S.q && !list.length) continue;
+      if ((S.q || S.occ !== "all") && !list.length) continue;
       shown++;
       html += `
         <section class="group">
@@ -689,7 +821,7 @@
           ${list.length ? `<div class="cards">${list.map((g) => card(g)).join("")}</div>` : `<div class="empty">No ideas yet for ${esc(p.name)}.</div>`}
         </section>`;
     }
-    if (S.q && !shown) html += `<div class="empty">Nothing matches “${esc(S.q)}”.</div>`;
+    if (!shown) html += `<div class="empty">${S.q ? `Nothing matches “${esc(S.q)}”.` : `No ideas for ${esc(S.occ)} yet.`}</div>`;
     return html;
   }
 
@@ -705,21 +837,43 @@
     const list = ideas().filter((g) => g.personId === p.id && matches(g));
     const past = given().filter((g) => g.personId === p.id).sort((a, b) => (b.givenDate || "").localeCompare(a.givenDate || ""));
 
+    // Ideas grouped by occasion, soonest first.
+    const groups = {};
+    list.forEach((g) => (groups[occKey(g)] = groups[occKey(g)] || []).push(g));
+    const occNames = sortOccasions(Object.keys(groups), p.id);
+    const showHeads = occNames.length > 1 || (occNames[0] && occNames[0] !== NO_OCC);
+    const ideasHtml = !list.length
+      ? `<div class="empty">${S.q ? `No ideas for ${esc(p.name)} match “${esc(S.q)}”.` : S.occ !== "all" ? `No ${esc(S.occ)} ideas for ${esc(p.name)} yet.` : `No ideas yet. Add one whenever inspiration strikes.`}</div>`
+      : occNames.map((n) => {
+          const d = occDate(n, p.id);
+          const when = d ? `${d.toLocaleDateString(LOCALE, { day: "numeric", month: "short" })} · ${inDays(daysTo(d))}` : "";
+          return `${showHeads ? `<h3 class="occ-head">${esc(n)}${when ? `<small>${when}</small>` : ""}</h3>` : ""}
+            <div class="cards">${groups[n].map((g) => card(g)).join("")}</div>`;
+        }).join("");
+
+    const sizes = [p.shirt && `<span class="size">Shirt / top <b>${esc(p.shirt)}</b></span>`, p.pants && `<span class="size">Pants <b>${esc(p.pants)}</b></span>`].filter(Boolean).join("");
+    const boxes = [
+      p.likes && `<div class="box likes"><b>Likes</b>${esc(p.likes)}</div>`,
+      p.dislikes && `<div class="box dislikes"><b>Dislikes</b>${esc(p.dislikes)}</div>`,
+      p.notes && `<div class="box other"><b>Notes</b>${esc(p.notes)}</div>`,
+    ].filter(Boolean).join("");
+
     return `
       <div class="person-head">
         <span class="avatar lg" style="background:${colorOf(p)}">${initial(p)}</span>
         <div class="info">
           <h2>${esc(p.name)}</h2>
           <div class="meta">${p.relation ? `<span>${esc(p.relation)}</span>` : ""}${bday}</div>
-          ${p.notes ? `<p class="person-notes">${esc(p.notes)}</p>` : ""}
+          ${sizes ? `<div class="sizes">${sizes}</div>` : ""}
+          ${boxes ? `<div class="profile">${boxes}</div>` : ""}
         </div>
         <div class="actions">
           <button class="btn" data-act="edit-person" data-id="${p.id}">Edit</button>
           <button class="btn primary" data-act="add-gift" data-person="${p.id}">+ Add idea</button>
         </div>
       </div>
-      ${list.length ? `<div class="cards">${list.map((g) => card(g)).join("")}</div>`
-        : `<div class="empty">${S.q ? `No ideas for ${esc(p.name)} match “${esc(S.q)}”.` : `No ideas yet. Add one whenever inspiration strikes.`}</div>`}
+      ${occBar()}
+      ${ideasHtml}
       <h3 class="section-title">Already given <small>so you don't repeat yourself</small></h3>
       ${past.length ? `<ul class="given-list">${past.map((g) => `
           <li><span>${esc(g.title)}</span>${g.occasion ? `<span class="tag">${esc(g.occasion)}</span>` : ""}
@@ -736,9 +890,10 @@
     let html = `
       <div class="view-head">
         <div><h2>${p ? `Given to ${esc(p.name)}` : "Archive"}</h2>
-          <p class="sub">${list.length} gift${list.length === 1 ? "" : "s"} given${S.q ? ` matching “${esc(S.q)}”` : ""}</p>
+          <p class="sub">${list.length} gift${list.length === 1 ? "" : "s"} given${S.occ !== "all" ? ` for ${esc(S.occ)}` : ""}${S.q ? ` matching “${esc(S.q)}”` : ""}</p>
         </div>
-      </div>`;
+      </div>
+      ${occBar()}`;
 
     if (!list.length) {
       return html + `<div class="empty big"><h3>Nothing here yet</h3><p>When you mark an idea as <b>Given ✓</b>, it moves here with the date and occasion.</p></div>`;
@@ -785,6 +940,10 @@
     f.pRelation.value = p.relation || "";
     f.pBirthday.value = p.birthday || "";
     f.pNotes.value = p.notes || "";
+    f.pShirt.value = p.shirt || "";
+    f.pPants.value = p.pants || "";
+    f.pLikes.value = p.likes || "";
+    f.pDislikes.value = p.dislikes || "";
     $("#personDlg h2").textContent = id ? "Edit person" : "Add person";
     $("#personDelete").hidden = !id;
     $("#personDlg").showModal();
@@ -793,7 +952,8 @@
   personForm.addEventListener("submit", (e) => {
     e.preventDefault();
     const f = personForm.elements;
-    const fields = { name: f.pName.value.trim(), relation: f.pRelation.value.trim(), birthday: f.pBirthday.value, notes: f.pNotes.value.trim() };
+    const fields = { name: f.pName.value.trim(), relation: f.pRelation.value.trim(), birthday: f.pBirthday.value, notes: f.pNotes.value.trim(),
+      shirt: f.pShirt.value.trim(), pants: f.pPants.value.trim(), likes: f.pLikes.value.trim(), dislikes: f.pDislikes.value.trim() };
     if (!fields.name) return;
     const id = personForm.dataset.id;
     if (id) Object.assign(person(id), fields);
@@ -830,7 +990,8 @@
     f.gTitle.value = g.title || "";
     f.gUrl.value = g.url || "";
     f.gPrice.value = g.price ?? "";
-    f.gOccasion.value = g.occasion || (id ? "" : defaultOccasion(f.gPerson.value));
+    fillOccasionSelect(f.gOccasion, id ? g.occasion : defaultOccasion(f.gPerson.value));
+    showSizes();
     f.gNotes.value = g.notes || "";
     const isGiven = g.status === "given";
     $("#givenDateLabel").hidden = !isGiven;
@@ -840,8 +1001,16 @@
     $("#giftDlg").showModal();
     f.gTitle.focus();
   }
-  // Suggest Christmas from November on, or Birthday if theirs is sooner.
+  // Show the chosen person's sizes under the "For" picker.
+  function showSizes() {
+    const p = person(giftForm.elements.gPerson.value);
+    const bits = p ? [p.shirt && `Shirt / top: ${p.shirt}`, p.pants && `Pants: ${p.pants}`].filter(Boolean) : [];
+    $("#giftSizes").textContent = bits.join("  ·  ");
+  }
+  giftForm.elements.gPerson.addEventListener("change", showSizes);
+  // The filtered occasion if one is picked; otherwise Birthday or Christmas when close.
   function defaultOccasion(pid) {
+    if (S.occ !== "all" && S.occ !== NO_OCC) return S.occ;
     const p = person(pid);
     const nb = p && nextBirthday(p.birthday);
     const t = midnight();
@@ -859,7 +1028,7 @@
       title: f.gTitle.value.trim(),
       url: f.gUrl.value.trim() ? normUrl(f.gUrl.value) : "",
       price: f.gPrice.value === "" ? "" : Math.round(Number(f.gPrice.value) * 100) / 100,
-      occasion: f.gOccasion.value.trim(),
+      occasion: readOccasion(f.gOccasion),
       notes: f.gNotes.value.trim(),
     };
     if (!fields.title || !fields.personId) return;
@@ -891,7 +1060,7 @@
     giveForm.reset();
     giveForm.dataset.id = id;
     $("#giveWhat").textContent = `${g.title} → ${p ? p.name : ""}`;
-    giveForm.elements.vOccasion.value = g.occasion || defaultOccasion(g.personId) || "";
+    fillOccasionSelect(giveForm.elements.vOccasion, g.occasion || defaultOccasion(g.personId) || "");
     giveForm.elements.vDate.value = todayISO();
     $("#giveDlg").showModal();
   }
@@ -899,7 +1068,7 @@
     e.preventDefault();
     const g = S.data.gifts.find((x) => x.id === giveForm.dataset.id);
     const f = giveForm.elements;
-    Object.assign(g, { status: "given", occasion: f.vOccasion.value.trim(), givenDate: f.vDate.value, givenNote: f.vNote.value.trim() });
+    Object.assign(g, { status: "given", occasion: readOccasion(f.vOccasion), givenDate: f.vDate.value, givenNote: f.vNote.value.trim() });
     $("#giveDlg").close();
     commit();
     toast(`🎁 “${g.title}” moved to the archive`);
@@ -922,6 +1091,10 @@
         S.personId = id;
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
+        break;
+      case "occ":
+        S.occ = el.dataset.occ;
+        render();
         break;
       case "add-person": openPerson(); break;
       case "edit-person": openPerson(id); break;
