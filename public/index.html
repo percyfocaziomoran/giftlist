@@ -1,0 +1,998 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Gift Book</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<style>
+  :root {
+    --bg: #f5efe6;
+    --paper: #fffcf7;
+    --ink: #2b2420;
+    --muted: #7c7066;
+    --line: #e7dccb;
+    --accent: #a3312c;
+    --accent-soft: #f6e3df;
+    --green: #2f5d50;
+    --green-soft: #e1ece6;
+    --gold: #b7862c;
+    --gold-soft: #f6ecd6;
+    --radius: 14px;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font: 15px/1.5 var(--sans);
+    color: var(--ink);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  [hidden] { display: none !important; }
+  h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  a { color: var(--accent); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+
+  /* Buttons */
+  .btn {
+    border: 1px solid var(--line); background: var(--paper); border-radius: 999px;
+    padding: 6px 14px; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s;
+  }
+  .btn:hover { border-color: #d3c4ad; background: #fff; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: #8d2925; }
+  .btn.green { background: var(--green); border-color: var(--green); color: #fff; }
+  .btn.green:hover { background: #254a40; }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+  .btn.ghost:hover { color: var(--ink); background: rgba(0,0,0,.04); }
+  .btn.danger { color: var(--accent); border-color: transparent; background: transparent; margin-right: auto; }
+  .btn.small { padding: 3px 10px; font-size: 13px; }
+
+  /* Login */
+  #login { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+  .login-card {
+    width: min(380px, 100%); background: var(--paper); border: 1px solid var(--line);
+    border-radius: 20px; padding: 36px 32px; text-align: center; box-shadow: 0 20px 50px -30px rgba(60,30,10,.35);
+  }
+  .login-card .bow { font-size: 44px; line-height: 1; }
+  .login-card h1 { font-size: 30px; margin: 12px 0 4px; }
+  .login-card p { color: var(--muted); margin: 0 0 22px; }
+  .login-card input { width: 100%; margin-bottom: 12px; text-align: center; }
+  .login-card .btn { width: 100%; padding: 10px; }
+  .error { color: var(--accent); font-size: 14px; min-height: 1.5em; margin: 10px 0 0 !important; }
+
+  /* Header */
+  header {
+    position: sticky; top: 0; z-index: 5; background: rgba(245,239,230,.92); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 20px; padding: 14px 28px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+  .brand h1 { font-size: 24px; }
+  .brand h1 span { color: var(--accent); }
+  #countdown { color: var(--muted); font-size: 13px; margin: 0; white-space: nowrap; }
+  .tabs { display: flex; background: #ebe2d4; border-radius: 999px; padding: 3px; margin-left: auto; }
+  .tabs button { border: 0; background: transparent; padding: 6px 16px; border-radius: 999px; cursor: pointer; color: var(--muted); }
+  .tabs button.active { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+  input[type=search], input[type=text], input[type=password], input[type=url], input[type=number], input[type=date], select, textarea {
+    border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 8px 12px; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
+  #search { width: 200px; border-radius: 999px; }
+  .icon-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--paper); cursor: pointer; font-size: 18px; line-height: 1; }
+
+  #banner { background: var(--gold-soft); color: #6b4f17; text-align: center; font-size: 13px; padding: 7px 16px; border-bottom: 1px solid #ecdcb6; }
+  #saveStatus { font-size: 12px; color: var(--muted); min-width: 50px; text-align: right; }
+
+  /* Layout */
+  main { display: grid; grid-template-columns: 260px 1fr; gap: 28px; padding: 24px 28px 60px; max-width: 1320px; margin: 0 auto; }
+  aside { position: sticky; top: 86px; align-self: start; }
+  .people-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .person-item {
+    display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 12px;
+    border: 0; background: transparent; cursor: pointer; text-align: left;
+  }
+  .person-item:hover { background: rgba(0,0,0,.035); }
+  .person-item.active { background: var(--paper); box-shadow: 0 1px 0 var(--line), 0 0 0 1px var(--line); }
+  .person-item .info { flex: 1; min-width: 0; }
+  .person-item .nm { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .person-item .rel { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .count { font-size: 12px; color: var(--muted); background: #ebe2d4; border-radius: 999px; padding: 1px 8px; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%; flex: none; display: grid; place-items: center;
+    color: #fff; font-family: var(--serif); font-weight: 600; font-size: 15px;
+  }
+  .avatar.lg { width: 56px; height: 56px; font-size: 24px; }
+  .avatar.all { background: var(--ink); font-size: 16px; }
+  .add-person { width: 100%; border: 1px dashed #d3c4ad; background: transparent; border-radius: 12px; padding: 9px; color: var(--muted); cursor: pointer; }
+  .add-person:hover { color: var(--ink); border-color: var(--muted); }
+
+  /* Content */
+  .view-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+  .view-head h2 { font-size: 30px; }
+  .sub { color: var(--muted); margin: 2px 0 0; }
+
+  .upcoming { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 26px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px; background: var(--paper); border: 1px solid var(--line);
+    border-radius: 999px; padding: 5px 12px 5px 6px; font-size: 13px; cursor: pointer;
+  }
+  .chip .dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 11px; font-weight: 700; }
+  .chip b { font-weight: 600; }
+  .chip .soon { color: var(--accent); font-weight: 600; }
+
+  .group { margin-bottom: 34px; }
+  .group-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .group-head h3 { font-size: 21px; cursor: pointer; }
+  .group-head h3:hover { color: var(--accent); }
+  .group-head .rel { color: var(--muted); font-size: 13px; }
+  .group-head .btn { margin-left: auto; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+  .card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 16px 12px;
+    display: flex; flex-direction: column; gap: 6px; position: relative;
+  }
+  .card.bought { border-color: #bcd3c6; background: linear-gradient(180deg, #f8fcf9, var(--paper)); }
+  .card-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .price { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pill { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; border-radius: 999px; padding: 2px 8px; }
+  .pill.idea { background: var(--gold-soft); color: #8a6420; }
+  .pill.bought { background: var(--green-soft); color: var(--green); }
+  .tag { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+  .card h4 { font-size: 18px; line-height: 1.3; }
+  .card h4 a { color: inherit; text-decoration: none; border-bottom: 1px solid #d8c8b0; }
+  .card h4 a:hover { color: var(--accent); border-color: var(--accent); }
+  .card .notes { color: var(--muted); font-size: 14px; margin: 0; white-space: pre-wrap; }
+  .card-actions { display: flex; gap: 6px; margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--line); flex-wrap: wrap; }
+  .card-actions .btn.ghost:last-child { margin-left: auto; }
+
+  .empty {
+    border: 1px dashed #d3c4ad; border-radius: var(--radius); padding: 22px; color: var(--muted); text-align: center;
+  }
+  .empty.big { padding: 60px 24px; }
+  .empty.big h3 { color: var(--ink); font-size: 24px; margin-bottom: 6px; }
+  .empty.big .btn { margin-top: 14px; }
+
+  .person-head {
+    display: flex; gap: 18px; align-items: flex-start; background: var(--paper); border: 1px solid var(--line);
+    border-radius: 18px; padding: 20px 22px; margin-bottom: 24px;
+  }
+  .person-head .info { flex: 1; min-width: 0; }
+  .person-head h2 { font-size: 30px; }
+  .meta { color: var(--muted); display: flex; gap: 6px 14px; flex-wrap: wrap; margin-top: 2px; }
+  .meta .soon { color: var(--accent); font-weight: 600; }
+  .person-notes { margin: 10px 0 0; white-space: pre-wrap; background: var(--bg); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+  .person-notes::before { content: "Notes  "; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .person-head .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+  .section-title { font-size: 18px; margin: 30px 0 10px; display: flex; align-items: baseline; gap: 10px; }
+  .section-title small { font-family: var(--sans); font-weight: 400; color: var(--muted); font-size: 13px; }
+
+  /* Archive */
+  .year { margin-bottom: 30px; }
+  .year-head { display: flex; align-items: baseline; gap: 12px; border-bottom: 2px solid var(--ink); padding-bottom: 6px; margin-bottom: 4px; }
+  .year-head h3 { font-size: 26px; }
+  .year-head span { color: var(--muted); font-size: 13px; }
+  .year-head .total { margin-left: auto; font-weight: 600; color: var(--ink); font-size: 14px; }
+  .row {
+    display: grid; grid-template-columns: 86px 34px minmax(0, 1fr) auto auto; gap: 14px; align-items: center;
+    padding: 12px 4px; border-bottom: 1px solid var(--line);
+  }
+  .row .date { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .row .avatar { width: 30px; height: 30px; font-size: 13px; }
+  .row .what b { font-weight: 600; }
+  .row .what a { color: inherit; }
+  .row .what .small { display: block; color: var(--muted); font-size: 13px; }
+  .row .row-actions { display: flex; gap: 2px; opacity: .55; }
+  .row:hover .row-actions { opacity: 1; }
+  .given-list { list-style: none; padding: 0; margin: 0; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
+  .given-list li { display: flex; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); align-items: baseline; }
+  .given-list li:last-child { border-bottom: 0; }
+  .given-list .when { color: var(--muted); font-size: 13px; margin-left: auto; white-space: nowrap; }
+
+  /* Dialogs */
+  dialog {
+    border: 0; border-radius: 20px; padding: 0; width: min(500px, calc(100% - 24px)); background: var(--paper); color: var(--ink);
+    box-shadow: 0 30px 80px -20px rgba(40,20,10,.45);
+  }
+  dialog::backdrop { background: rgba(43,36,32,.38); backdrop-filter: blur(2px); }
+  dialog form { padding: 24px 24px 20px; display: flex; flex-direction: column; gap: 14px; }
+  dialog h2 { font-size: 24px; }
+  label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  label input, label select, label textarea { font-weight: 400; color: var(--ink); font-size: 15px; }
+  label .hint { font-weight: 400; }
+  textarea { resize: vertical; min-height: 70px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .dlg-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+  .settings-list { display: flex; flex-direction: column; gap: 10px; }
+  .settings-list .btn { text-align: left; padding: 10px 14px; border-radius: 12px; }
+  .settings-list p { margin: 0; color: var(--muted); font-size: 14px; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); opacity: 0;
+    background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px;
+    transition: .25s; pointer-events: none; z-index: 50; max-width: calc(100% - 32px);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Mobile */
+  @media (max-width: 860px) {
+    header { flex-wrap: wrap; padding: 12px 16px; gap: 10px; }
+    .tabs { margin-left: 0; order: 3; }
+    .header-actions { margin-left: auto; }
+    #search { width: 140px; }
+    #countdown { display: none; }
+    main { grid-template-columns: minmax(0, 1fr); padding: 16px 16px 60px; gap: 16px; }
+    aside { position: static; min-width: 0; }
+    .cards { grid-template-columns: minmax(0, 1fr); }
+    .people-list { flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 4px; margin: 0; }
+    .person-item { width: auto; flex: none; padding: 6px 12px 6px 6px; border-radius: 999px; }
+    .person-item .rel, .person-item .count { display: none; }
+    .person-item .avatar { width: 28px; height: 28px; font-size: 13px; }
+    .add-person { display: none; }
+    .add-person.mobile { display: block; }
+    .person-head { flex-wrap: wrap; }
+    .person-head .actions { width: 100%; justify-content: flex-start; }
+    .row { grid-template-columns: 30px minmax(0,1fr) auto; }
+    .row .date, .row .price { display: none; }
+    .two { grid-template-columns: 1fr; }
+  }
+  @media (min-width: 861px) { .add-person.mobile { display: none; } }
+</style>
+</head>
+<body>
+
+<div id="login" hidden>
+  <form class="login-card" id="loginForm">
+    <div class="bow">🎁</div>
+    <h1>Gift Book</h1>
+    <p>Enter your password to see the list.</p>
+    <input type="password" id="pw" autocomplete="current-password" placeholder="Password" required autofocus>
+    <button class="btn primary" type="submit">Open</button>
+    <p class="error" id="loginError"></p>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <div class="brand">
+      <h1>Gift <span>Book</span></h1>
+      <p id="countdown"></p>
+    </div>
+    <nav class="tabs">
+      <button data-tab="ideas" class="active">Ideas</button>
+      <button data-tab="archive">Archive</button>
+    </nav>
+    <div class="header-actions">
+      <span id="saveStatus"></span>
+      <input type="search" id="search" placeholder="Search gifts…" aria-label="Search gifts">
+      <button class="icon-btn" id="settingsBtn" aria-label="Settings" title="Settings">⋯</button>
+    </div>
+  </header>
+  <div id="banner" hidden></div>
+  <main>
+    <aside>
+      <ul class="people-list" id="peopleList"></ul>
+      <button class="add-person" data-act="add-person">+ Add person</button>
+    </aside>
+    <section id="view"></section>
+  </main>
+</div>
+
+<!-- Person dialog -->
+<dialog id="personDlg">
+  <form id="personForm">
+    <h2>Add person</h2>
+    <label>Name <input type="text" name="pName" required maxlength="80" placeholder="e.g. Mam"></label>
+    <div class="two">
+      <label>Relationship <input type="text" name="pRelation" maxlength="60" placeholder="e.g. Sister, Best friend"></label>
+      <label>Birthday <input type="date" name="pBirthday"></label>
+    </div>
+    <label>Notes <span class="hint">Sizes, likes, dislikes, things they already have</span>
+      <textarea name="pNotes" rows="3" maxlength="2000" placeholder="Size M jumper, loves gardening, allergic to wool…"></textarea>
+    </label>
+    <div class="dlg-actions">
+      <button type="button" class="btn danger" id="personDelete">Delete</button>
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Gift dialog -->
+<dialog id="giftDlg">
+  <form id="giftForm">
+    <h2>Add gift idea</h2>
+    <label>For <select name="gPerson" required></select></label>
+    <label>Gift <input type="text" name="gTitle" required maxlength="160" placeholder="e.g. Le Creuset casserole dish"></label>
+    <label>Link <input type="text" name="gUrl" inputmode="url" maxlength="1000" placeholder="https://…"></label>
+    <div class="two">
+      <label>Price <input type="number" name="gPrice" min="0" step="0.01" placeholder="0.00"></label>
+      <label>Occasion <input type="text" name="gOccasion" list="occasions" maxlength="60" placeholder="Christmas"></label>
+    </div>
+    <label id="givenDateLabel">Given on <input type="date" name="gGivenDate"></label>
+    <label>Notes <textarea name="gNotes" rows="2" maxlength="2000" placeholder="Colour, size, where to buy…"></textarea></label>
+    <div class="dlg-actions">
+      <button type="button" class="btn danger" id="giftDelete">Delete</button>
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Mark as given -->
+<dialog id="giveDlg">
+  <form id="giveForm">
+    <h2>Mark as given</h2>
+    <p class="sub" id="giveWhat" style="margin-top:-8px"></p>
+    <div class="two">
+      <label>Occasion <input type="text" name="vOccasion" list="occasions" maxlength="60" required></label>
+      <label>Date <input type="date" name="vDate" required></label>
+    </div>
+    <label>How did it go? <span class="hint">Optional</span>
+      <textarea name="vNote" rows="2" maxlength="1000" placeholder="She loved it / needs a refill next year…"></textarea>
+    </label>
+    <div class="dlg-actions">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn green">Move to archive</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Settings -->
+<dialog id="settingsDlg">
+  <form method="dialog">
+    <h2>Settings</h2>
+    <div class="settings-list">
+      <p id="modeInfo"></p>
+      <button type="button" class="btn" id="exportBtn">⬇︎  Download a backup (.json)</button>
+      <button type="button" class="btn" id="importBtn">⬆︎  Restore from a backup…</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <button type="button" class="btn" id="logoutBtn">↩︎  Log out on this device</button>
+    </div>
+    <div class="dlg-actions"><button class="btn primary">Done</button></div>
+  </form>
+</dialog>
+
+<datalist id="occasions">
+  <option value="Christmas"><option value="Birthday"><option value="Anniversary">
+  <option value="Mother's Day"><option value="Father's Day"><option value="Valentine's Day">
+  <option value="Wedding"><option value="Graduation"><option value="Just because">
+</datalist>
+
+<div id="toast" role="status"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------- Config ----------
+  const CURRENCY = "EUR";
+  const LOCALE = "en-IE";
+  const API = "/api/data";
+  const PW_KEY = "giftbook.pw";
+  const LOCAL_KEY = "giftbook.localdata";
+  const COLORS = ["#a3312c", "#2f5d50", "#b7862c", "#4a5a8a", "#8a4a7a", "#3f7d8c", "#7a5a3a", "#5d7a3a", "#c06a3a", "#5a4a8a"];
+
+  // ---------- State ----------
+  const S = {
+    data: { people: [], gifts: [], updatedAt: null },
+    mode: "remote",          // "remote" (Netlify) or "local" (this browser only)
+    pw: "",
+    tab: "ideas",
+    personId: "all",
+    q: "",
+  };
+
+  // ---------- Helpers ----------
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-5);
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+    del(k) { try { localStorage.removeItem(k); } catch {} },
+  };
+  const money = (n) => {
+    if (n === "" || n == null || isNaN(n)) return "";
+    const v = Number(n);
+    return new Intl.NumberFormat(LOCALE, { style: "currency", currency: CURRENCY, minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(v);
+  };
+  const normUrl = (u) => {
+    u = (u || "").trim();
+    if (!u) return "";
+    if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+    try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch { return ""; }
+  };
+  const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  const midnight = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+  const daysTo = (d) => Math.round((d - midnight()) / 86400000);
+  const fmtDate = (iso, opts = { day: "numeric", month: "short" }) => {
+    if (!iso) return "";
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString(LOCALE, opts);
+  };
+  const nextBirthday = (iso) => {
+    if (!iso) return null;
+    const [, m, d] = iso.split("-").map(Number);
+    const t = midnight();
+    let n = new Date(t.getFullYear(), m - 1, d);
+    if (n < t) n = new Date(t.getFullYear() + 1, m - 1, d);
+    return n;
+  };
+  const inDays = (n) => (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`);
+  const person = (id) => S.data.people.find((p) => p.id === id);
+  const colorOf = (p) => (p && p.color) || COLORS[0];
+  const initial = (p) => esc(((p && p.name) || "?").trim().charAt(0).toUpperCase());
+  const sortedPeople = () => [...S.data.people].sort((a, b) => a.name.localeCompare(b.name, LOCALE, { sensitivity: "base" }));
+  const matches = (g) => {
+    if (!S.q) return true;
+    const p = person(g.personId);
+    return [g.title, g.notes, g.occasion, g.givenNote, p && p.name, p && p.relation].join(" ").toLowerCase().includes(S.q);
+  };
+  const ideas = () => S.data.gifts.filter((g) => g.status !== "given");
+  const given = () => S.data.gifts.filter((g) => g.status === "given");
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $("#toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+  const setStatus = (s) => { $("#saveStatus").textContent = s; };
+
+  // ---------- Backend ----------
+  async function api(method, body) {
+    return fetch(API, {
+      method,
+      headers: { Authorization: "Bearer " + S.pw, "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: "no-store",
+    });
+  }
+
+  async function boot() {
+    S.pw = store.get(PW_KEY) || "";
+    let r;
+    try { r = await api("GET"); } catch { r = null; }
+    const isJson = r && (r.headers.get("content-type") || "").includes("application/json");
+
+    if (!r || !isJson || r.status === 404) return startLocal();
+    if (r.status === 401) return showLogin();
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      return showLogin(j.error || "The server had a problem. Try again shortly.");
+    }
+    S.data = normalise(await r.json());
+    startApp();
+  }
+
+  function startLocal() {
+    S.mode = "local";
+    try { S.data = normalise(JSON.parse(store.get(LOCAL_KEY) || "null")); } catch { S.data = normalise(null); }
+    const b = $("#banner");
+    b.hidden = false;
+    b.textContent = "Preview mode — changes are saved in this browser only. Deploy to Netlify with the password set to sync across your devices.";
+    startApp();
+  }
+
+  function showLogin(msg = "") {
+    $("#app").hidden = true;
+    $("#login").hidden = false;
+    $("#loginError").textContent = msg;
+    $("#pw").focus();
+  }
+
+  $("#loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    S.pw = $("#pw").value;
+    $("#loginError").textContent = "Checking…";
+    let r;
+    try { r = await api("GET"); } catch { r = null; }
+    if (r && r.ok) {
+      store.set(PW_KEY, S.pw);
+      S.data = normalise(await r.json());
+      $("#pw").value = "";
+      $("#loginError").textContent = "";
+      startApp();
+    } else if (r && r.status === 401) {
+      $("#loginError").textContent = "That password isn't right.";
+    } else {
+      const j = r ? await r.json().catch(() => ({})) : {};
+      $("#loginError").textContent = j.error || "Couldn't reach the server.";
+    }
+  });
+
+  function normalise(d) {
+    d = d && typeof d === "object" ? d : {};
+    return {
+      people: Array.isArray(d.people) ? d.people : [],
+      gifts: Array.isArray(d.gifts) ? d.gifts : [],
+      updatedAt: d.updatedAt ?? null,
+    };
+  }
+
+  // Save: debounced PUT of the whole document, with conflict detection.
+  let saveTimer = null, saving = false, again = false;
+  function commit() {
+    render();
+    if (S.mode === "local") { store.set(LOCAL_KEY, JSON.stringify(S.data)); return; }
+    setStatus("Saving…");
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flush, 350);
+  }
+  async function flush() {
+    if (saving) { again = true; return; }
+    saving = true;
+    try {
+      const r = await api("PUT", { people: S.data.people, gifts: S.data.gifts, baseUpdatedAt: S.data.updatedAt });
+      if (r.ok) {
+        S.data.updatedAt = (await r.json()).updatedAt;
+        setStatus("Saved");
+        setTimeout(() => { if ($("#saveStatus").textContent === "Saved") setStatus(""); }, 1800);
+      } else if (r.status === 409) {
+        S.data = normalise((await r.json()).data);
+        render();
+        setStatus("");
+        toast("This list was changed on another device — reloaded it. Please redo your last change.");
+      } else if (r.status === 401) {
+        logout();
+      } else {
+        throw new Error("save failed");
+      }
+    } catch {
+      setStatus("Offline — retrying");
+      setTimeout(flush, 4000);
+    } finally {
+      saving = false;
+      if (again) { again = false; flush(); }
+    }
+  }
+  window.addEventListener("beforeunload", (e) => {
+    if (S.mode === "remote" && /Saving|retrying/.test($("#saveStatus").textContent)) { e.preventDefault(); e.returnValue = ""; }
+  });
+
+  function logout() {
+    store.del(PW_KEY);
+    S.pw = "";
+    S.data = normalise(null);
+    $("#settingsDlg").close();
+    showLogin();
+  }
+
+  function startApp() {
+    $("#login").hidden = true;
+    $("#app").hidden = false;
+    $("#modeInfo").textContent = S.mode === "local"
+      ? "Preview mode: data is stored in this browser only."
+      : "Synced with your Netlify site. Netlify also keeps an automatic daily backup.";
+    $("#logoutBtn").hidden = S.mode === "local";
+    render();
+  }
+
+  // ---------- Rendering ----------
+  function render() {
+    if (S.personId !== "all" && !person(S.personId)) S.personId = "all";
+    document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === S.tab));
+    renderCountdown();
+    renderPeople();
+    $("#view").innerHTML = S.tab === "ideas" ? viewIdeas() : viewArchive();
+  }
+
+  function renderCountdown() {
+    const t = midnight();
+    let x = new Date(t.getFullYear(), 11, 25);
+    if (x < t) x = new Date(t.getFullYear() + 1, 11, 25);
+    const n = daysTo(x);
+    $("#countdown").textContent = n === 0 ? "🎄 Happy Christmas!" : `🎄 ${n} day${n === 1 ? "" : "s"} to Christmas`;
+  }
+
+  function renderPeople() {
+    const counts = {};
+    const list = S.tab === "ideas" ? ideas() : given();
+    list.forEach((g) => { counts[g.personId] = (counts[g.personId] || 0) + 1; });
+    const item = (id, avatar, name, rel, count) => `
+      <li><button class="person-item ${S.personId === id ? "active" : ""}" data-act="select" data-id="${id}">
+        ${avatar}
+        <span class="info"><span class="nm">${name}</span>${rel ? `<span class="rel">${rel}</span>` : ""}</span>
+        ${count ? `<span class="count">${count}</span>` : ""}
+      </button></li>`;
+    let html = item("all", `<span class="avatar all">★</span>`, "Everyone", "", list.length);
+    for (const p of sortedPeople()) {
+      const nb = nextBirthday(p.birthday);
+      const soon = nb && daysTo(nb) <= 30 ? `🎂 ${inDays(daysTo(nb))}` : "";
+      html += item(p.id, `<span class="avatar" style="background:${colorOf(p)}">${initial(p)}</span>`, esc(p.name), soon || esc(p.relation), counts[p.id]);
+    }
+    html += `<li><button class="add-person mobile person-item" data-act="add-person">+ Add</button></li>`;
+    $("#peopleList").innerHTML = html;
+  }
+
+  function card(g, showPerson) {
+    const url = normUrl(g.url);
+    const p = person(g.personId);
+    return `
+      <article class="card ${g.status === "bought" ? "bought" : ""}">
+        <div class="card-top">
+          <span class="pill ${g.status === "bought" ? "bought" : "idea"}">${g.status === "bought" ? "Bought" : "Idea"}</span>
+          ${g.occasion ? `<span class="tag">${esc(g.occasion)}</span>` : ""}
+          <span class="price">${money(g.price)}</span>
+        </div>
+        <h4>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(g.title)}</a>` : esc(g.title)}</h4>
+        ${showPerson && p ? `<p class="notes">for <b>${esc(p.name)}</b></p>` : ""}
+        ${g.notes ? `<p class="notes">${esc(g.notes)}</p>` : ""}
+        <div class="card-actions">
+          <button class="btn small" data-act="toggle-bought" data-id="${g.id}">${g.status === "bought" ? "Not bought" : "Bought it"}</button>
+          <button class="btn small green" data-act="give" data-id="${g.id}">Given ✓</button>
+          <button class="btn small ghost" data-act="edit-gift" data-id="${g.id}">Edit</button>
+        </div>
+      </article>`;
+  }
+
+  function upcomingChips() {
+    const items = [];
+    for (const p of S.data.people) {
+      const nb = nextBirthday(p.birthday);
+      if (nb && daysTo(nb) <= 60) items.push({ p, n: daysTo(nb), label: "birthday" });
+    }
+    items.sort((a, b) => a.n - b.n);
+    if (!items.length) return "";
+    return `<div class="upcoming">${items.slice(0, 8).map(({ p, n }) => `
+      <button class="chip" data-act="select" data-id="${p.id}">
+        <span class="dot" style="background:${colorOf(p)}">${initial(p)}</span>
+        <span><b>${esc(p.name)}</b>'s birthday <span class="${n <= 14 ? "soon" : ""}">${inDays(n)}</span></span>
+      </button>`).join("")}</div>`;
+  }
+
+  function viewIdeas() {
+    if (!S.data.people.length) {
+      return `<div class="empty big">
+        <h3>Who's on your list?</h3>
+        <p>Add the people you buy for, then jot down ideas whenever they come to you.</p>
+        <button class="btn primary" data-act="add-person">+ Add your first person</button>
+      </div>`;
+    }
+
+    if (S.personId !== "all") return viewPerson(person(S.personId));
+
+    const all = ideas().filter(matches);
+    const bought = all.filter((g) => g.status === "bought").length;
+    const spend = all.reduce((s, g) => s + (Number(g.price) || 0), 0);
+    let html = `
+      <div class="view-head">
+        <div><h2>Gift ideas</h2>
+          <p class="sub">${all.length} idea${all.length === 1 ? "" : "s"} for ${S.data.people.length} ${S.data.people.length === 1 ? "person" : "people"}${bought ? ` · ${bought} bought` : ""}${spend ? ` · ${money(spend)} total` : ""}</p>
+        </div>
+        <button class="btn primary" data-act="add-gift">+ Add idea</button>
+      </div>
+      ${S.q ? "" : upcomingChips()}`;
+
+    let shown = 0;
+    for (const p of sortedPeople()) {
+      const list = all.filter((g) => g.personId === p.id);
+      if (S.q && !list.length) continue;
+      shown++;
+      html += `
+        <section class="group">
+          <div class="group-head">
+            <span class="avatar" style="background:${colorOf(p)}">${initial(p)}</span>
+            <h3 data-act="select" data-id="${p.id}">${esc(p.name)}</h3>
+            ${p.relation ? `<span class="rel">${esc(p.relation)}</span>` : ""}
+            <button class="btn small" data-act="add-gift" data-person="${p.id}">+ Idea</button>
+          </div>
+          ${list.length ? `<div class="cards">${list.map((g) => card(g)).join("")}</div>` : `<div class="empty">No ideas yet for ${esc(p.name)}.</div>`}
+        </section>`;
+    }
+    if (S.q && !shown) html += `<div class="empty">Nothing matches “${esc(S.q)}”.</div>`;
+    return html;
+  }
+
+  function viewPerson(p) {
+    const nb = nextBirthday(p.birthday);
+    let bday = "";
+    if (nb) {
+      const n = daysTo(nb);
+      const y = Number(p.birthday.slice(0, 4));
+      const turning = y > 1900 ? ` · turns ${nb.getFullYear() - y}` : "";
+      bday = `<span>🎂 ${fmtDate(p.birthday, { day: "numeric", month: "long" })} <span class="${n <= 14 ? "soon" : ""}">(${inDays(n)}${turning})</span></span>`;
+    }
+    const list = ideas().filter((g) => g.personId === p.id && matches(g));
+    const past = given().filter((g) => g.personId === p.id).sort((a, b) => (b.givenDate || "").localeCompare(a.givenDate || ""));
+
+    return `
+      <div class="person-head">
+        <span class="avatar lg" style="background:${colorOf(p)}">${initial(p)}</span>
+        <div class="info">
+          <h2>${esc(p.name)}</h2>
+          <div class="meta">${p.relation ? `<span>${esc(p.relation)}</span>` : ""}${bday}</div>
+          ${p.notes ? `<p class="person-notes">${esc(p.notes)}</p>` : ""}
+        </div>
+        <div class="actions">
+          <button class="btn" data-act="edit-person" data-id="${p.id}">Edit</button>
+          <button class="btn primary" data-act="add-gift" data-person="${p.id}">+ Add idea</button>
+        </div>
+      </div>
+      ${list.length ? `<div class="cards">${list.map((g) => card(g)).join("")}</div>`
+        : `<div class="empty">${S.q ? `No ideas for ${esc(p.name)} match “${esc(S.q)}”.` : `No ideas yet. Add one whenever inspiration strikes.`}</div>`}
+      <h3 class="section-title">Already given <small>so you don't repeat yourself</small></h3>
+      ${past.length ? `<ul class="given-list">${past.map((g) => `
+          <li><span>${esc(g.title)}</span>${g.occasion ? `<span class="tag">${esc(g.occasion)}</span>` : ""}
+          <span class="when">${fmtDate(g.givenDate, { month: "short", year: "numeric" })}</span></li>`).join("")}</ul>`
+        : `<div class="empty">Nothing in the archive for ${esc(p.name)} yet.</div>`}`;
+  }
+
+  function viewArchive() {
+    const p = S.personId !== "all" ? person(S.personId) : null;
+    const list = given()
+      .filter((g) => (!p || g.personId === p.id) && matches(g))
+      .sort((a, b) => (b.givenDate || "").localeCompare(a.givenDate || ""));
+
+    let html = `
+      <div class="view-head">
+        <div><h2>${p ? `Given to ${esc(p.name)}` : "Archive"}</h2>
+          <p class="sub">${list.length} gift${list.length === 1 ? "" : "s"} given${S.q ? ` matching “${esc(S.q)}”` : ""}</p>
+        </div>
+      </div>`;
+
+    if (!list.length) {
+      return html + `<div class="empty big"><h3>Nothing here yet</h3><p>When you mark an idea as <b>Given ✓</b>, it moves here with the date and occasion.</p></div>`;
+    }
+
+    const years = {};
+    list.forEach((g) => { const y = (g.givenDate || "Undated").slice(0, 4); (years[y] = years[y] || []).push(g); });
+    for (const y of Object.keys(years).sort().reverse()) {
+      const items = years[y];
+      const total = items.reduce((s, g) => s + (Number(g.price) || 0), 0);
+      html += `
+        <section class="year">
+          <div class="year-head"><h3>${esc(y)}</h3><span>${items.length} gift${items.length === 1 ? "" : "s"}</span>${total ? `<span class="total">${money(total)}</span>` : ""}</div>
+          ${items.map((g) => {
+            const gp = person(g.personId);
+            const url = normUrl(g.url);
+            const sub = [g.occasion, gp && !p ? gp.name : "", g.givenNote].filter(Boolean).map(esc).join(" · ");
+            return `
+              <div class="row">
+                <span class="date">${fmtDate(g.givenDate)}</span>
+                <span class="avatar" style="background:${colorOf(gp)}" title="${esc(gp && gp.name)}">${initial(gp)}</span>
+                <span class="what"><b>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(g.title)}</a>` : esc(g.title)}</b>
+                  ${sub ? `<span class="small">${sub}</span>` : ""}</span>
+                <span class="price">${money(g.price)}</span>
+                <span class="row-actions">
+                  <button class="btn small ghost" data-act="edit-gift" data-id="${g.id}">Edit</button>
+                  <button class="btn small ghost" data-act="restore" data-id="${g.id}" title="Move back to ideas">Restore</button>
+                </span>
+              </div>`;
+          }).join("")}
+        </section>`;
+    }
+    return html;
+  }
+
+  // ---------- Dialogs ----------
+  const personForm = $("#personForm");
+  function openPerson(id) {
+    const p = id ? person(id) : {};
+    personForm.reset();
+    personForm.dataset.id = id || "";
+    const f = personForm.elements;
+    f.pName.value = p.name || "";
+    f.pRelation.value = p.relation || "";
+    f.pBirthday.value = p.birthday || "";
+    f.pNotes.value = p.notes || "";
+    $("#personDlg h2").textContent = id ? "Edit person" : "Add person";
+    $("#personDelete").hidden = !id;
+    $("#personDlg").showModal();
+    f.pName.focus();
+  }
+  personForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = personForm.elements;
+    const fields = { name: f.pName.value.trim(), relation: f.pRelation.value.trim(), birthday: f.pBirthday.value, notes: f.pNotes.value.trim() };
+    if (!fields.name) return;
+    const id = personForm.dataset.id;
+    if (id) Object.assign(person(id), fields);
+    else {
+      const p = { id: uid(), color: COLORS[S.data.people.length % COLORS.length], ...fields };
+      S.data.people.push(p);
+      S.personId = p.id;
+      S.tab = "ideas";
+    }
+    $("#personDlg").close();
+    commit();
+  });
+  $("#personDelete").addEventListener("click", () => {
+    const id = personForm.dataset.id;
+    const p = person(id);
+    const n = S.data.gifts.filter((g) => g.personId === id).length;
+    if (!confirm(`Delete ${p.name}${n ? ` and their ${n} gift${n === 1 ? "" : "s"} (including archived ones)` : ""}? This can't be undone.`)) return;
+    S.data.people = S.data.people.filter((x) => x.id !== id);
+    S.data.gifts = S.data.gifts.filter((g) => g.personId !== id);
+    S.personId = "all";
+    $("#personDlg").close();
+    commit();
+    toast(`Deleted ${p.name}`);
+  });
+
+  const giftForm = $("#giftForm");
+  function openGift(id, personId) {
+    const g = id ? S.data.gifts.find((x) => x.id === id) : { personId: personId || (S.personId !== "all" ? S.personId : "") };
+    giftForm.reset();
+    giftForm.dataset.id = id || "";
+    const f = giftForm.elements;
+    f.gPerson.innerHTML = sortedPeople().map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("");
+    if (g.personId) f.gPerson.value = g.personId;
+    f.gTitle.value = g.title || "";
+    f.gUrl.value = g.url || "";
+    f.gPrice.value = g.price ?? "";
+    f.gOccasion.value = g.occasion || (id ? "" : defaultOccasion(f.gPerson.value));
+    f.gNotes.value = g.notes || "";
+    const isGiven = g.status === "given";
+    $("#givenDateLabel").hidden = !isGiven;
+    f.gGivenDate.value = g.givenDate || "";
+    $("#giftDlg h2").textContent = id ? (isGiven ? "Edit given gift" : "Edit gift idea") : "Add gift idea";
+    $("#giftDelete").hidden = !id;
+    $("#giftDlg").showModal();
+    f.gTitle.focus();
+  }
+  // Suggest Christmas from November on, or Birthday if theirs is sooner.
+  function defaultOccasion(pid) {
+    const p = person(pid);
+    const nb = p && nextBirthday(p.birthday);
+    const t = midnight();
+    let x = new Date(t.getFullYear(), 11, 25);
+    if (x < t) x = new Date(t.getFullYear() + 1, 11, 25);
+    const toXmas = daysTo(x);
+    if (nb && daysTo(nb) < toXmas && daysTo(nb) <= 90) return "Birthday";
+    return toXmas <= 60 ? "Christmas" : "";
+  }
+  giftForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = giftForm.elements;
+    const fields = {
+      personId: f.gPerson.value,
+      title: f.gTitle.value.trim(),
+      url: f.gUrl.value.trim() ? normUrl(f.gUrl.value) : "",
+      price: f.gPrice.value === "" ? "" : Math.round(Number(f.gPrice.value) * 100) / 100,
+      occasion: f.gOccasion.value.trim(),
+      notes: f.gNotes.value.trim(),
+    };
+    if (!fields.title || !fields.personId) return;
+    const id = giftForm.dataset.id;
+    if (id) {
+      const g = S.data.gifts.find((x) => x.id === id);
+      Object.assign(g, fields);
+      if (g.status === "given") g.givenDate = f.gGivenDate.value || g.givenDate;
+    } else {
+      S.data.gifts.unshift({ id: uid(), status: "idea", createdAt: todayISO(), ...fields });
+    }
+    $("#giftDlg").close();
+    commit();
+  });
+  $("#giftDelete").addEventListener("click", () => {
+    const id = giftForm.dataset.id;
+    const g = S.data.gifts.find((x) => x.id === id);
+    if (!confirm(`Delete “${g.title}”?`)) return;
+    S.data.gifts = S.data.gifts.filter((x) => x.id !== id);
+    $("#giftDlg").close();
+    commit();
+    toast("Deleted");
+  });
+
+  const giveForm = $("#giveForm");
+  function openGive(id) {
+    const g = S.data.gifts.find((x) => x.id === id);
+    const p = person(g.personId);
+    giveForm.reset();
+    giveForm.dataset.id = id;
+    $("#giveWhat").textContent = `${g.title} → ${p ? p.name : ""}`;
+    giveForm.elements.vOccasion.value = g.occasion || defaultOccasion(g.personId) || "";
+    giveForm.elements.vDate.value = todayISO();
+    $("#giveDlg").showModal();
+  }
+  giveForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const g = S.data.gifts.find((x) => x.id === giveForm.dataset.id);
+    const f = giveForm.elements;
+    Object.assign(g, { status: "given", occasion: f.vOccasion.value.trim(), givenDate: f.vDate.value, givenNote: f.vNote.value.trim() });
+    $("#giveDlg").close();
+    commit();
+    toast(`🎁 “${g.title}” moved to the archive`);
+  });
+
+  document.querySelectorAll("dialog").forEach((d) => {
+    d.addEventListener("click", (e) => {
+      if (e.target.closest("[data-close]") || e.target === d) d.close();
+    });
+  });
+
+  // ---------- Global actions ----------
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-act]");
+    if (!el) return;
+    const { act, id } = el.dataset;
+    const gift = id && S.data.gifts.find((g) => g.id === id);
+    switch (act) {
+      case "select":
+        S.personId = id;
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        break;
+      case "add-person": openPerson(); break;
+      case "edit-person": openPerson(id); break;
+      case "add-gift":
+        if (!S.data.people.length) return openPerson();
+        openGift(null, el.dataset.person);
+        break;
+      case "edit-gift": openGift(id); break;
+      case "give": openGive(id); break;
+      case "toggle-bought":
+        gift.status = gift.status === "bought" ? "idea" : "bought";
+        commit();
+        break;
+      case "restore":
+        gift.status = "bought";
+        delete gift.givenDate;
+        delete gift.givenNote;
+        commit();
+        toast(`Moved “${gift.title}” back to ideas`);
+        break;
+    }
+  });
+
+  document.querySelectorAll(".tabs button").forEach((b) =>
+    b.addEventListener("click", () => { S.tab = b.dataset.tab; render(); })
+  );
+  let searchTimer;
+  $("#search").addEventListener("input", (e) => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { S.q = e.target.value.trim().toLowerCase(); render(); }, 120);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector("dialog[open]")) {
+      e.preventDefault();
+      $("#search").focus();
+    }
+  });
+
+  // ---------- Settings ----------
+  $("#settingsBtn").addEventListener("click", () => $("#settingsDlg").showModal());
+  $("#logoutBtn").addEventListener("click", logout);
+  $("#exportBtn").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify({ people: S.data.people, gifts: S.data.gifts, exportedAt: new Date().toISOString() }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `gift-book-backup-${todayISO()}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  $("#importBtn").addEventListener("click", () => $("#importFile").click());
+  $("#importFile").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const d = JSON.parse(await file.text());
+      if (!Array.isArray(d.people) || !Array.isArray(d.gifts)) throw new Error();
+      if (!confirm(`Replace everything with this backup (${d.people.length} people, ${d.gifts.length} gifts)?`)) return;
+      S.data.people = d.people;
+      S.data.gifts = d.gifts;
+      S.personId = "all";
+      $("#settingsDlg").close();
+      commit();
+      toast("Backup restored");
+    } catch {
+      alert("That file doesn't look like a Gift Book backup.");
+    }
+  });
+
+  boot();
+})();
+</script>
+</body>
+</html>
