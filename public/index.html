@@ -250,6 +250,10 @@
   label.check b { display: block; color: var(--ink); }
   label.check .hint { display: block; }
   .lock { color: var(--muted); }
+  .tag.stocking { color: var(--accent); border-color: #ecc7c2; background: var(--accent-soft); }
+  .bar-sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
+  .occ.stocking-chip.active { background: var(--accent); border-color: var(--accent); }
+  .stocking-head { font-size: 13px; font-family: var(--sans); font-weight: 600; color: var(--accent); margin: 14px 0 8px; }
 
   #toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); opacity: 0;
@@ -365,6 +369,9 @@
     </div>
     <label id="givenDateLabel">Given on <input type="date" name="gGivenDate"></label>
     <label>Notes <textarea name="gNotes" rows="2" maxlength="2000" placeholder="Colour, size, where to buy…"></textarea></label>
+    <label class="check"><input type="checkbox" name="gStocking">
+      <span><b>🧦 Stocking stuffer</b><span class="hint">A small extra rather than a main present.</span></span>
+    </label>
     <div class="dlg-actions">
       <button type="button" class="btn danger" id="giftDelete">Delete</button>
       <button type="button" class="btn ghost" data-close>Cancel</button>
@@ -430,6 +437,7 @@
     tab: "ideas",
     personId: "all",
     occ: "all",              // occasion filter
+    stocking: false,         // show only stocking stuffers
     role: "owner",           // "owner" or "partner" (set by the server)
     q: "",
   };
@@ -477,9 +485,10 @@
   const sortedPeople = () => [...S.data.people].sort((a, b) => a.name.localeCompare(b.name, LOCALE, { sensitivity: "base" }));
   const matches = (g) => {
     if (S.occ !== "all" && occKey(g) !== S.occ) return false;
+    if (S.stocking && !g.stocking) return false;
     if (!S.q) return true;
     const p = person(g.personId);
-    return [g.title, g.notes, g.occasion, g.givenNote, p && p.name, p && p.relation].join(" ").toLowerCase().includes(S.q);
+    return [g.title, g.notes, g.occasion, g.givenNote, g.stocking ? "stocking stuffer" : "", p && p.name, p && p.relation].join(" ").toLowerCase().includes(S.q);
   };
   const ideas = () => S.data.gifts.filter((g) => g.status !== "given");
   const given = () => S.data.gifts.filter((g) => g.status === "given");
@@ -748,6 +757,7 @@
         <div class="card-top">
           <span class="pill ${g.status === "bought" ? "bought" : "idea"}">${g.status === "bought" ? "Bought" : "Idea"}</span>
           ${g.occasion ? `<span class="tag">${esc(g.occasion)}</span>` : ""}
+          ${g.stocking ? `<span class="tag stocking">🧦 Stocking</span>` : ""}
           <span class="price">${money(g.price)}</span>
         </div>
         <h4>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(g.title)}</a>` : esc(g.title)}</h4>
@@ -768,7 +778,13 @@
     pool.forEach((g) => { counts[occKey(g)] = (counts[occKey(g)] || 0) + 1; });
     const names = Object.keys(counts);
     if (S.occ !== "all" && !names.includes(S.occ)) names.push(S.occ);
-    if (!names.length || (names.length === 1 && names[0] === NO_OCC && S.occ === "all")) return "";
+    const stockingCount = pool.filter((g) => g.stocking && (S.occ === "all" || occKey(g) === S.occ)).length;
+    const stockingChip = stockingCount || S.stocking
+      ? `<button class="occ stocking-chip ${S.stocking ? "active" : ""}" data-act="stocking">🧦 Stocking stuffers<small>${stockingCount}</small></button>`
+      : "";
+    if (!names.length || (names.length === 1 && names[0] === NO_OCC && S.occ === "all")) {
+      return stockingChip ? `<div class="occ-bar"><span class="lbl">Show</span>${stockingChip}</div>` : "";
+    }
     const pid = S.personId !== "all" ? S.personId : null;
     const chip = (val, label, count, when = "") =>
       `<button class="occ ${S.occ === val ? "active" : ""}" data-act="occ" data-occ="${esc(val)}">${label}${when}${count != null ? `<small>${count}</small>` : ""}</button>`;
@@ -777,7 +793,7 @@
         const d = S.tab === "ideas" ? occDate(n, pid) : null;
         const n2 = d ? daysTo(d) : null;
         return chip(n, esc(n), counts[n] || 0, n2 != null && n2 <= 60 ? ` <span class="when">· ${inDays(n2)}</span>` : "");
-      }).join("")}</div>`;
+      }).join("")}${stockingChip ? `<span class="bar-sep"></span>${stockingChip}` : ""}</div>`;
   }
 
   function upcomingChips() {
@@ -816,13 +832,13 @@
         </div>
         <button class="btn primary" data-act="add-gift">+ Add idea</button>
       </div>
-      ${S.q || S.occ !== "all" ? "" : upcomingChips()}
+      ${S.q || S.occ !== "all" || S.stocking ? "" : upcomingChips()}
       ${occBar()}`;
 
     let shown = 0;
     for (const p of sortedPeople()) {
-      const list = all.filter((g) => g.personId === p.id);
-      if ((S.q || S.occ !== "all") && !list.length) continue;
+      const list = all.filter((g) => g.personId === p.id).sort((a, b) => !!a.stocking - !!b.stocking);
+      if ((S.q || S.occ !== "all" || S.stocking) && !list.length) continue;
       shown++;
       html += `
         <section class="group">
@@ -835,8 +851,15 @@
           ${list.length ? `<div class="cards">${list.map((g) => card(g)).join("")}</div>` : `<div class="empty">No ideas yet for ${esc(p.name)}.</div>`}
         </section>`;
     }
-    if (!shown) html += `<div class="empty">${S.q ? `Nothing matches “${esc(S.q)}”.` : `No ideas for ${esc(S.occ)} yet.`}</div>`;
+    if (!shown) html += `<div class="empty">${S.q ? `Nothing matches “${esc(S.q)}”.` : `No ${S.stocking ? "stocking stuffers" : "ideas"}${S.occ !== "all" ? ` for ${esc(S.occ)}` : ""} yet.`}</div>`;
     return html;
+  }
+
+  // Main presents first, then stocking stuffers under their own small heading.
+  function cardsWithStocking(list) {
+    const main = list.filter((g) => !g.stocking), extra = list.filter((g) => g.stocking);
+    return (main.length ? `<div class="cards">${main.map((g) => card(g)).join("")}</div>` : "") +
+      (extra.length ? `<h4 class="stocking-head">🧦 Stocking stuffers</h4><div class="cards small">${extra.map((g) => card(g)).join("")}</div>` : "");
   }
 
   function viewPerson(p) {
@@ -862,7 +885,7 @@
           const d = occDate(n, p.id);
           const when = d ? `${d.toLocaleDateString(LOCALE, { day: "numeric", month: "short" })} · ${inDays(daysTo(d))}` : "";
           return `${showHeads ? `<h3 class="occ-head">${esc(n)}${when ? `<small>${when}</small>` : ""}</h3>` : ""}
-            <div class="cards">${groups[n].map((g) => card(g)).join("")}</div>`;
+            ${cardsWithStocking(groups[n])}`;
         }).join("");
 
     const sizes = [p.shirt && `<span class="size">Shirt / top <b>${esc(p.shirt)}</b></span>`, p.pants && `<span class="size">Pants <b>${esc(p.pants)}</b></span>`].filter(Boolean).join("");
@@ -924,7 +947,7 @@
           ${items.map((g) => {
             const gp = person(g.personId);
             const url = normUrl(g.url);
-            const sub = [g.occasion, gp && !p ? gp.name : "", g.givenNote].filter(Boolean).map(esc).join(" · ");
+            const sub = [g.occasion, g.stocking ? "🧦 Stocking stuffer" : "", gp && !p ? gp.name : "", g.givenNote].filter(Boolean).map(esc).join(" · ");
             return `
               <div class="row">
                 <span class="date">${fmtDate(g.givenDate)}</span>
@@ -1009,6 +1032,7 @@
     fillOccasionSelect(f.gOccasion, id ? g.occasion : defaultOccasion(f.gPerson.value));
     showSizes();
     f.gNotes.value = g.notes || "";
+    f.gStocking.checked = id ? !!g.stocking : S.stocking;
     const isGiven = g.status === "given";
     $("#givenDateLabel").hidden = !isGiven;
     f.gGivenDate.value = g.givenDate || "";
@@ -1046,6 +1070,7 @@
       price: f.gPrice.value === "" ? "" : Math.round(Number(f.gPrice.value) * 100) / 100,
       occasion: readOccasion(f.gOccasion),
       notes: f.gNotes.value.trim(),
+      stocking: f.gStocking.checked,
     };
     if (!fields.title || !fields.personId) return;
     const id = giftForm.dataset.id;
@@ -1110,6 +1135,10 @@
         break;
       case "occ":
         S.occ = el.dataset.occ;
+        render();
+        break;
+      case "stocking":
+        S.stocking = !S.stocking;
         render();
         break;
       case "add-person": openPerson(); break;
